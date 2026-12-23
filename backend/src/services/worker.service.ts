@@ -12,7 +12,6 @@ import {
   WORKER_JOIN_DOCUMENT_KEY_MAP,
   WORKER_STATUS,
   REDIS_KEYS,
-  REFRESH_EXPIRY_SECONDS,
 } from "@/constants";
 import { IBookingRepository } from "@/core/interfaces/repositories/IBookingRepository";
 import { IUserRepository } from "@/core/interfaces/repositories/IUserRepository";
@@ -45,6 +44,7 @@ import {
   WorkerListQuery,
 } from "@/types/worker/worker.query";
 import { WorkerDashboardAnalytics } from "@/types/worker/workerDashboard.types";
+import { revokeUserSessions } from "@/utils/auth/session.util";
 import CustomError from "@/utils/customError";
 import { getEntityOrThrow } from "@/utils/getEntityOrThrow";
 import { extractKeyFromUrl } from "@/utils/upload";
@@ -249,14 +249,9 @@ export class WorkerService implements IWorkerService {
     const newStatus = isVerified ? WORKER_STATUS.SUSPENDED : WORKER_STATUS.VERIFIED;
     const updated = await this._workerRepository.updateWorkerStatus(workerId, newStatus, reason);
     if (isVerified) {
-      const nowInSeconds = Math.floor(Date.now() / 1000);
       await Promise.all([
         this._redisService.set(REDIS_KEYS.AUTH.BLOCKED_USER(worker.userId.toString()), "1"),
-        this._redisService.set(
-          REDIS_KEYS.AUTH.USER_LOGGED_OUT_AT(worker.userId.toString()),
-          nowInSeconds.toString(),
-          REFRESH_EXPIRY_SECONDS
-        ),
+        revokeUserSessions(this._redisService, worker.userId.toString()),
       ]);
     } else {
       await Promise.all([

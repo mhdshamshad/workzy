@@ -68,10 +68,9 @@ export class RedisService implements IRedisService {
   }
   async incr(key: string, ttlSeconds?: number): Promise<number> {
     try {
-      const count = await redisClient.incr(key);
-      if (count === 1 && ttlSeconds !== undefined) {
-        await redisClient.expire(key, ttlSeconds);
-      }
+      const multi = redisClient.multi().incr(key);
+      if (ttlSeconds !== undefined) multi.expire(key, ttlSeconds, "NX");
+      const [count] = (await multi.exec()) as unknown as [number];
       return count;
     } catch (error) {
       logger.error(REDIS.INCR_ERROR(key), error);

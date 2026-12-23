@@ -1,27 +1,42 @@
-import { IsEmail, IsNotEmpty, IsString } from "class-validator";
+import { IsNotEmpty, IsString } from "class-validator";
 
-import { NameRule, PasswordRule } from "@/validations/rules";
+import { EmailField, NameRule, OtpField, PasswordRule } from "@/validations/rules";
+import { Trim } from "@/validations/trim.decorator";
 
 export class RegisterRequestDTO {
-  @IsString()
-  @NameRule()
-  name!: string;
-
-  @IsEmail()
-  @IsNotEmpty({ message: "Email is required" })
-  email!: string;
-
-  @IsString()
-  @PasswordRule()
-  password!: string;
+  @NameRule() name!: string;
+  @EmailField() email!: string;
+  @PasswordRule() password!: string;
 }
 
 export class LoginRequestDTO {
-  @IsEmail()
-  @IsNotEmpty({ message: "Email is required" })
-  email!: string;
+  @EmailField() email!: string;
 
   @IsString()
   @IsNotEmpty({ message: "Password is required" })
   password!: string;
+}
+
+export class VerifyOtpRequestDTO {
+  @EmailField() email!: string;
+  @OtpField() otp!: string;
+}
+
+export class ResendOtpRequestDTO {
+  @EmailField() email!: string;
+}
+
+export class ForgotPasswordRequestDTO {
+  @EmailField() email!: string;
+}
+
+export class ResetPasswordRequestDTO {
+  @EmailField() email!: string;
+
+  @Trim()
+  @IsString()
+  @IsNotEmpty({ message: "Reset token is required" })
+  token!: string;
+
+  @PasswordRule() password!: string;
 }

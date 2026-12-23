@@ -1,3 +1,4 @@
+import { AuthTokenResult } from "@/core/interfaces/services/IAuthService";
 import {
   ChangePasswordDto,
   UserProfileRequestDto,
@@ -19,7 +20,11 @@ export interface IUserService {
     data: VerifyOtpDto
   ): Promise<{ user: UserProfileResponseDto; message: string }>;
 
-  updatePassword(userId: string, passwordDto: ChangePasswordDto): Promise<boolean>;
+  updatePassword(
+    userId: string,
+    passwordDto: ChangePasswordDto,
+    deviceId?: string
+  ): Promise<AuthTokenResult>;
   requestChangeEmail(userId: string, email: string): Promise<boolean>;
   requestChangePhone(userId: string, phone: string): Promise<boolean>;
   resendOtp(userId: string, type: "email" | "phone", value: string): Promise<boolean>;

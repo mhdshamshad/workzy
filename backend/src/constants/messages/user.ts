@@ -12,4 +12,5 @@ export const USER = {
   BLOCKED_SUCCESS: "User blocked successfully",
   UPDATE_FAILED: "Failed to update user profile",
   PROFILE_SUCCESS: "Profile updated successfully",
+  CONTACT_UPDATED: (type: "email" | "phone") => `${type} Updated successfully`,
 };

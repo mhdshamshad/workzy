@@ -8,6 +8,15 @@ export class RegisterResponseDTO {
   name!: string;
   email!: string;
   role!: Role;
+
+  static fromEntity(entity: IUser): RegisterResponseDTO {
+    const dto = new RegisterResponseDTO();
+    dto.id = entity._id.toString();
+    dto.name = entity.name;
+    dto.email = entity.email;
+    dto.role = entity.role;
+    return dto;
+  }
 }
 
 export class LoginResponseDto {

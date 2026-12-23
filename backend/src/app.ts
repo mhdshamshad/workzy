@@ -17,6 +17,10 @@ import webhookRouter from "./routes/webhook.routes";
 
 const app = express();
 
+if (IS_PROD) {
+  app.set("trust proxy", 1);
+}
+
 const allowedOrigins = [CLIENT_URL, "http://13.204.5.195:5173"].filter(Boolean) as string[];
 
 const corsOptions = {

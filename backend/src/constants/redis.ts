@@ -1,3 +1,10 @@
+export enum OtpPurpose {
+  REGISTER = "register",
+  PASSWORD_RESET = "password_reset",
+  EMAIL_CHANGE = "email_change",
+  PHONE_CHANGE = "phone_change",
+}
+
 export const REDIS_KEYS = {
   // Presence
   PRESENCE: {
@@ -22,13 +29,6 @@ export const REDIS_KEYS = {
     PUBLIC_SERVICES_PREFIX: "public:services",
   },
 
-  // OTP
-  OTP: {
-    EMAIL: (email: string) => `otp:email:${email}`,
-
-    PHONE: (phone: string) => `otp:phone:${phone}`,
-  },
-
   // Booking
   BOOKING: {
     OTP: (bookingId: string) => `booking-otp:${bookingId}`,
@@ -37,10 +37,17 @@ export const REDIS_KEYS = {
   },
 
   AUTH: {
-    OTP: (email: string) => `otp:${email}`,
+    OTP: (purpose: OtpPurpose, identifier: string) => `auth:otp:${purpose}:${identifier}`,
+    OTP_ATTEMPTS: (purpose: OtpPurpose, identifier: string) =>
+      `auth:otp_attempts:${purpose}:${identifier}`,
+    EMAIL_CHANGE_LIMIT: (userId: string) => `auth:email_change_limit:${userId}`,
     FORGOT_PASSWORD: (email: string) => `forgotPassword:${email}`,
     BLOCKED_USER: (userId: string) => `blocked_user:${userId}`,
     USER_LOGGED_OUT_AT: (userId: string) => `auth:logged_out_at:${userId}`,
+    DEVICE_LOGGED_OUT_AT: (userId: string, deviceId: string) =>
+      `auth:logged_out_at:${userId}:${deviceId}`,
     BLACKLISTED_TOKEN: (token: string) => `auth:blacklisted_token:${token}`,
   },
 } as const;
+
+export const EMAIL_CHANGE_WINDOW_SECONDS = 7 * 24 * 60 * 60;
