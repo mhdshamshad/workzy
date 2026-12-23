@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ROLE } from '@/constants';
 import { setAxiosToken } from '@/lib/api/axios';
+import { broadcastLogout } from '@/lib/auth-channel';
 import { queryClient } from '@/lib/react-query/queryClient';
 import { cn } from '@/lib/utils';
 import { logoutService, switchRoleService } from '@/services/auth.service';
@@ -10,7 +11,6 @@ import { useAppDispatch } from '@/store/hooks';
 import { clearUser, setCredentials } from '@/store/slices/authSlice';
 import type { MenuItem } from '@/types/navigation';
 import type { User } from '@/types/user';
-import { broadcastAuthEvent } from '@/utils/crossTabAuth';
 import { syncUserLocation } from '@/utils/locationSync';
 
 import { WorkzyLogo } from '../atoms/WorkzyLogo';
@@ -59,7 +59,7 @@ export function BaseSidebar({
       dispatch(clearUser());
       setAxiosToken(null);
       queryClient.clear();
-      broadcastAuthEvent({ type: 'LOGOUT' });
+      broadcastLogout();
       navigate('/login');
     }
   };

@@ -71,6 +71,11 @@ export const logoutService = async (): Promise<{ message: string }> => {
   return { message: res.data.message };
 };
 
+export const logoutAllService = async (): Promise<{ message: string }> => {
+  const res = await api.post<ApiResponse<null>>(AUTH_API.LOGOUT_ALL, {});
+  return { message: res.data.message };
+};
+
 export const switchRoleService = async (): Promise<{
   user: User;
   accessToken: string;

@@ -25,9 +25,17 @@ export const UserService = {
       user: res.data.data,
     };
   },
-  updatePassword: async (data: ChangePasswordFormType): Promise<{ message: string }> => {
-    const res = await api.post<ApiResponse<null>>(USER_API.CHANGE_PASSWORD, data);
-    return { message: res.data.message };
+  updatePassword: async (
+    data: ChangePasswordFormType
+  ): Promise<{ user: User; accessToken: string; message: string }> => {
+    const res = await api.post<ApiResponse<{ accessToken: string; user: User }>>(
+      USER_API.CHANGE_PASSWORD,
+      data
+    );
+    return {
+      ...res.data.data,
+      message: res.data.message,
+    };
   },
   verifyOtp: async (data: VerifyOtpPayload): Promise<{ message: string; user: User }> => {
     const res = await api.post<ApiResponse<User>>(USER_API.VERIFY_OTP, data);

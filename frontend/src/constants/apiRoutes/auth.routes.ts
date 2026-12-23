@@ -10,6 +10,7 @@ export const AUTH_API = {
   FORGOT_PASSWORD: auth(`/forgot-password`),
   RESET_PASSWORD: auth(`/reset-password`),
   LOGOUT: auth(`/logout`),
+  LOGOUT_ALL: auth(`/logout-all`),
   GOOGLE: auth(`/google`),
   REFRESH_TOKEN: auth(`/refresh-token`),
   SWITCH_ROLE: auth(`/switch-role`),

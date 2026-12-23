@@ -2,17 +2,15 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { setAxiosToken } from '@/lib/api/axios';
+import { setAxiosToken, type RefreshResponse } from '@/lib/api/axios';
+import { AUTH_CHANNEL, broadcastLogout } from '@/lib/auth-channel';
 import { queryClient } from '@/lib/react-query/queryClient';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { clearUser, refreshAccessToken } from '@/store/slices/authSlice';
-import type { RootState } from '@/store/store';
-import { broadcastAuthEvent, subscribeToAuthSync } from '@/utils/crossTabAuth';
+import { useAppDispatch } from '@/store/hooks';
+import { clearUser, setCredentials } from '@/store/slices/authSlice';
 
 export default function AuthSyncListener() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAppSelector((s: RootState) => s.auth);
 
   useEffect(() => {
     const handleLogout = () => {
@@ -26,19 +24,22 @@ export default function AuthSyncListener() {
       }
     };
 
-    const unsubscribe = subscribeToAuthSync(event => {
-      if (event.type === 'LOGOUT') {
-        handleLogout();
-      } else if (event.type === 'LOGIN') {
-        if (!isAuthenticated) {
-          dispatch(refreshAccessToken());
-        }
+    const channel =
+      typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_CHANNEL) : null;
+    if (channel) {
+      channel.onmessage = () => handleLogout();
+    }
+
+    const handleRefreshed = (e: Event) => {
+      const customEvent = e as CustomEvent<RefreshResponse>;
+      if (customEvent.detail?.accessToken && customEvent.detail?.user) {
+        dispatch(setCredentials(customEvent.detail));
       }
-    });
+    };
 
     const handleLocalLogout = () => {
       handleLogout();
-      broadcastAuthEvent({ type: 'LOGOUT' });
+      broadcastLogout();
     };
 
     const handleBlocked = (e: Event) => {
@@ -46,18 +47,20 @@ export default function AuthSyncListener() {
       const message = customEvent.detail?.message || 'This account is blocked by Admin.';
       toast.error(message);
       handleLogout();
-      broadcastAuthEvent({ type: 'LOGOUT' });
+      broadcastLogout();
     };
 
+    window.addEventListener('auth:refreshed', handleRefreshed);
     window.addEventListener('auth:logout', handleLocalLogout);
     window.addEventListener('auth:blocked', handleBlocked);
 
     return () => {
-      unsubscribe();
+      channel?.close();
+      window.removeEventListener('auth:refreshed', handleRefreshed);
       window.removeEventListener('auth:logout', handleLocalLogout);
       window.removeEventListener('auth:blocked', handleBlocked);
     };
-  }, [dispatch, navigate, isAuthenticated]);
+  }, [dispatch, navigate]);
 
   return null;
 }

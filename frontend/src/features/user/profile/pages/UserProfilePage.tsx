@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { AppModal } from '@/components/molecules/AppModal';
 import PageHeader from '@/components/molecules/PageHeader';
 import ProfileImage from '@/components/molecules/ProfileImage';
 import ProfileImageModal from '@/components/molecules/ProfileImageModal';
@@ -13,13 +14,14 @@ import type { ChangePasswordFormType } from '@/features/user/profile/validation/
 import type { ProfileFormType } from '@/features/user/profile/validation/profileSchema';
 import PageError from '@/pages/PageError';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { updateUser } from '@/store/slices/authSlice';
+import { setCredentials, updateUser } from '@/store/slices/authSlice';
 import type { RootState } from '@/store/store';
 import { handleApiError } from '@/utils/handleApiError';
 
 import ProfileInfoSection from '../components/ProfileInfoSection';
 import {
   useUpdateUserProfile,
+  useUserLogoutAll,
   useUserProfileImageUpload,
   useUserResendOtp,
   useUserUpdateEmail,
@@ -28,7 +30,7 @@ import {
   useUserVerifyOtp,
 } from '../hooks/useUserProfile';
 
-type ModalType = 'image' | 'email' | 'phone' | 'password' | 'otp' | null;
+type ModalType = 'image' | 'email' | 'phone' | 'password' | 'otp' | 'logout-all' | null;
 
 export default function ProfilePage() {
   const { user } = useAppSelector((s: RootState) => s.auth);
@@ -42,6 +44,7 @@ export default function ProfilePage() {
   const { mutateAsync: updatePhone, isPending: isUpdatingPhone } = useUserUpdatePhone();
   const { mutateAsync: updateEmail, isPending: isUpdatingEmail } = useUserUpdateEmail();
   const { mutateAsync: updatePassword } = useUserUpdatePassword();
+  const { mutateAsync: logoutAll, isPending: isLoggingOutAll } = useUserLogoutAll();
 
   const { profileImage, email, name } = user ?? {};
 
@@ -93,9 +96,21 @@ export default function ProfilePage() {
   };
 
   const handleUpdatePassword = async (data: ChangePasswordFormType) => {
-    const { message } = await updatePassword(data);
+    const { accessToken, user, message } = await updatePassword(data);
+    dispatch(setCredentials({ user, accessToken }));
     toast.success(message);
     return message;
+  };
+
+  const handleLogoutAll = async () => {
+    try {
+      const { message } = await logoutAll();
+      setActiveModal(null);
+      toast.success(message);
+      window.dispatchEvent(new Event('auth:logout'));
+    } catch (error) {
+      toast.error(handleApiError(error));
+    }
   };
 
   if (!user) {
@@ -127,6 +142,7 @@ export default function ProfilePage() {
             onChangeEmail={() => setActiveModal('email')}
             onChangePhone={() => setActiveModal('phone')}
             onChangePassword={() => setActiveModal('password')}
+            onLogoutAll={() => setActiveModal('logout-all')}
           />
         </div>
 
@@ -173,6 +189,19 @@ export default function ProfilePage() {
           onOpenChange={(v: boolean) => setActiveModal(v ? 'image' : null)}
           image={user.profileImage}
         />
+        <AppModal
+          open={activeModal === 'logout-all'}
+          onClose={() => setActiveModal(null)}
+          title="Logout from all devices?"
+          confirmText="Logout all"
+          buttonVariant="red"
+          isConfirmLoading={isLoggingOutAll}
+          onConfirm={handleLogoutAll}
+        >
+          <p className="text-sm text-muted-foreground">
+            This will sign you out of your account on this device and every other active session.
+          </p>
+        </AppModal>
       </div>
     </div>
   );
