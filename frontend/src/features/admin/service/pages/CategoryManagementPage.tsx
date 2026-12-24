@@ -1,5 +1,5 @@
 import { Filter, Layers } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import Button from '@/components/atoms/Button';
@@ -76,10 +76,10 @@ export default function CategoryManagementPage() {
     });
   }
 
-  const openStatusModal = (category: Category) => {
+  const openStatusModal = useCallback((category: Category) => {
     setSelectedCategory(category);
     setStatusModalOpen(true);
-  };
+  }, []);
 
   const handleSearchChange = useCallback(
     (v: string) => {
@@ -88,14 +88,22 @@ export default function CategoryManagementPage() {
     [parentId, updateParams]
   );
 
-  const onEdit = (category: Category) => {
+  const onEdit = useCallback((category: Category) => {
     setEditingCategory(category);
     setCategoryModalOpen(true);
-  };
+  }, []);
 
-  const onViewChild = (categoryId: string) => {
-    updateParams({ parentId: categoryId, page: 0 });
-  };
+  const onViewChild = useCallback(
+    (categoryId: string) => {
+      updateParams({ parentId: categoryId, page: 0 });
+    },
+    [updateParams]
+  );
+
+  const columns = useMemo(
+    () => categoryColumns(currentLevel, openStatusModal, onEdit, onViewChild),
+    [currentLevel, openStatusModal, onEdit, onViewChild]
+  );
 
   const handleCategorySubmit = async (categoryData: CategoryFormData) => {
     if (editingCategory) {
@@ -135,7 +143,7 @@ export default function CategoryManagementPage() {
           <div className="sm:col-span-7">
             <SearchInput
               disabled={isError}
-              placeholder="Search by name or email..."
+              placeholder="Search categories..."
               value={search}
               onChange={handleSearchChange}
             />
@@ -156,7 +164,7 @@ export default function CategoryManagementPage() {
         </div>
       </div>
       <Table
-        columns={categoryColumns(currentLevel, openStatusModal, onEdit, onViewChild)}
+        columns={columns}
         data={data?.categories ?? []}
         total={data?.total}
         pageIndex={pageIndex}

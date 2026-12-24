@@ -82,7 +82,8 @@ export default function ProfileImage({
   }, [src]);
 
   const shapeClass = SHAPE_CLASS[shape];
-  const showImage = Boolean(src) && status === 'loaded';
+  const showImage = Boolean(src) && status === 'loaded' && !loading;
+  const showFallback = !showImage && !loading;
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -98,8 +99,8 @@ export default function ProfileImage({
       className={cn('group relative inline-block', onClickImage && 'cursor-pointer', className)}
       style={{ width: size, height: size }}
     >
-      {/* Initials fallback until image is loaded */}
-      {!showImage && (
+      {/* Colored initials fallback shown immediately until image finishes loading */}
+      {showFallback && (
         <div
           onClick={onClickImage}
           className={cn(

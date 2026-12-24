@@ -16,9 +16,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ requiredRoles }) => {
   const location = useLocation();
 
   if (status === 'loading') {
-    return (
-      <AppLoader title="Checking authorization..." subtitle="Verifying your account access." />
-    );
+    return <AppLoader />;
   }
 
   if (!accessToken || !user) {
