@@ -1,10 +1,9 @@
-import type { AccessTokenPayload } from "./jwt";
+import type { JwtTokenPayload } from "./jwt";
+import type { Profile } from "passport-google-oauth20";
 
-interface IToken extends AccessTokenPayload {
-  workerId?: string;
-}
 declare module "express-serve-static-core" {
   interface Request {
-    user?: IToken;
+    user?: JwtTokenPayload;
+    googleProfile?: Profile;
   }
 }

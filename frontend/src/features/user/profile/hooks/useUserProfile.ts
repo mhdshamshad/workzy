@@ -4,6 +4,7 @@ import { UploadPurposes } from '@/constants';
 import { useImageUpload } from '@/features/profile/hooks/useImageUpload';
 import type { ChangePasswordFormType } from '@/features/user/profile/validation/passwordShema';
 import type { ProfileFormType } from '@/features/user/profile/validation/profileSchema';
+import { logoutAllService } from '@/services/auth.service';
 import { UserService } from '@/services/user.service';
 import type { ResendOtpPayload, VerifyOtpPayload } from '@/types/user';
 
@@ -55,5 +56,11 @@ export function useUserVerifyOtp() {
 export function useUserResendOtp() {
   return useMutation({
     mutationFn: (data: ResendOtpPayload) => UserService.resendOtp(data),
+  });
+}
+
+export function useUserLogoutAll() {
+  return useMutation({
+    mutationFn: () => logoutAllService(),
   });
 }

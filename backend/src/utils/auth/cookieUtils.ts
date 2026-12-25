@@ -1,30 +1,28 @@
-import { Response } from "express";
+import { CookieOptions, Response } from "express";
 
-import { NODE_ENV, REFRESH_TOKEN_TTL_SECONDS, Role } from "@/constants";
+import { IS_PROD, REFRESH_EXPIRY_SECONDS } from "@/constants";
 
-import { generateRefreshToken } from "./jwt.util";
+export const COOKIE_NAMES = {
+  REFRESH_TOKEN: "workzy_refreshToken",
+} as const;
 
-const isProd = NODE_ENV === "production";
-
-export const setRefreshTokenCookie = (res: Response, payload: { id: string; role: Role }) => {
-  const refreshToken = generateRefreshToken(payload);
-
-  res.cookie("refreshToken", refreshToken, {
+function getRefreshCookieOptions(): CookieOptions {
+  return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "lax" : "none",
-    partitioned: isProd,
+    secure: IS_PROD,
+    sameSite: IS_PROD ? "none" : "lax",
+    partitioned: IS_PROD,
     path: "/",
-    maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
+  };
+}
+
+export const setRefreshTokenCookie = (res: Response, refreshToken: string) => {
+  res.cookie(COOKIE_NAMES.REFRESH_TOKEN, refreshToken, {
+    ...getRefreshCookieOptions(),
+    maxAge: REFRESH_EXPIRY_SECONDS * 1000,
   });
 };
 
 export const clearRefreshTokenCookie = (res: Response) => {
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "lax" : "none",
-    partitioned: isProd,
-    path: "/",
-  });
+  res.clearCookie(COOKIE_NAMES.REFRESH_TOKEN, getRefreshCookieOptions());
 };

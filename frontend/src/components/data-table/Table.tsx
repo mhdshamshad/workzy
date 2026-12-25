@@ -5,7 +5,7 @@ import {
   flexRender,
   getSortedRowModel,
 } from '@tanstack/react-table';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import type { RowWithAnyId, TableColumnDef } from '@/types/table.types';
 
@@ -62,12 +62,16 @@ export default function Table<TData extends RowWithAnyId>({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const visibleColumns = columns.filter(col => {
-    if (isSmallScreen && col.hideOnSmall) {
-      return false;
-    }
-    return true;
-  });
+  const visibleColumns = useMemo(
+    () =>
+      columns.filter(col => {
+        if (isSmallScreen && col.hideOnSmall) {
+          return false;
+        }
+        return true;
+      }),
+    [columns, isSmallScreen]
+  );
 
   const table = useReactTable({
     data,

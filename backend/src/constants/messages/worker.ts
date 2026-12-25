@@ -1,5 +1,7 @@
 export const WORKER = {
   NOT_FOUND: "Worker not found",
+  PROFILE_NOT_FOUND: "Worker profile not found",
+  VERIFIED_REQUIRED: "Verified worker profile required",
   UNAUTHORIZED: "Unauthorized Worker",
   UPDATE_FAILED: "Failed to update worker profile",
   UPDATE_SUCCESS: "Worker profile updated successfully",
