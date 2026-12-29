@@ -6,8 +6,7 @@ import express from "express";
 import mongoSanitize from "express-mongo-sanitize";
 import helmet from "helmet";
 
-import passport from "./config/passport";
-import { CLIENT_URL, DUMMY_URL } from "./constants";
+import { CLIENT_URL, IS_PROD } from "./constants";
 import { startCleanupJob } from "./jobs/cleanup-slots";
 import { startQuoteExpiryJob } from "./jobs/quote-expiry";
 import errorMiddleware from "./middlewares/errorMiddleware";
@@ -17,12 +16,14 @@ import webhookRouter from "./routes/webhook.routes";
 
 const app = express();
 
-const allowedOrigins = [CLIENT_URL, DUMMY_URL, "http://13.204.5.195:5173"].filter(
-  Boolean
-) as string[];
+if (IS_PROD) {
+  app.set("trust proxy", 1);
+}
+
+const allowedOrigins = [CLIENT_URL, "http://13.204.5.195:5173"].filter(Boolean) as string[];
 
 const corsOptions = {
-  origin: allowedOrigins,
+  origin: IS_PROD ? allowedOrigins : true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
@@ -47,7 +48,6 @@ app.use((req, _res, next) => {
   next();
 });
 app.use(cookieParser());
-app.use(passport.initialize());
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({

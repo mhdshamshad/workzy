@@ -79,6 +79,16 @@ export const authLimiter = rateLimit({
   ),
 });
 
+const otpRateLimitKey = (req: Request): string => {
+  if (req.user?.id) {
+    return `user:${req.user.id}`;
+  }
+  const email = req.body?.email;
+  return typeof email === "string" && email.trim()
+    ? `email:${email.toLowerCase().trim()}`
+    : ipKeyGenerator(req.ip || "127.0.0.1");
+};
+
 export const otpVerifyLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   limit: 5,
@@ -86,12 +96,7 @@ export const otpVerifyLimiter = rateLimit({
   legacyHeaders: false,
   passOnStoreError: true,
   validate: { xForwardedForHeader: false, keyGeneratorIpFallback: false },
-  keyGenerator: (req: Request) => {
-    const email = req.body?.email;
-    return typeof email === "string" && email.trim()
-      ? `email:${email.toLowerCase().trim()}`
-      : ipKeyGenerator(req.ip || "127.0.0.1");
-  },
+  keyGenerator: otpRateLimitKey,
   store: createRedisStore("otp-verify"),
   handler: createLimiterResponse(
     "Too many failed OTP verification attempts. Please wait 5 minutes"
@@ -100,17 +105,12 @@ export const otpVerifyLimiter = rateLimit({
 
 export const otpResendLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 1,
+  limit: 3,
   standardHeaders: true,
   legacyHeaders: false,
   passOnStoreError: true,
   validate: { xForwardedForHeader: false, keyGeneratorIpFallback: false },
-  keyGenerator: (req: Request) => {
-    const email = req.body?.email;
-    return typeof email === "string" && email.trim()
-      ? `email:${email.toLowerCase().trim()}`
-      : ipKeyGenerator(req.ip || "127.0.0.1");
-  },
+  keyGenerator: otpRateLimitKey,
   store: createRedisStore("otp-resend"),
   handler: createLimiterResponse("Please wait 60 seconds before requesting another code."),
 });

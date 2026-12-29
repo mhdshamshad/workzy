@@ -9,16 +9,17 @@ import Button from '@/components/atoms/Button';
 import Input from '@/components/atoms/Input';
 import Label from '@/components/atoms/Label';
 import PasswordInput from '@/components/atoms/PasswordInput';
-import GoogleIcon from '@/components/icons/GoogleIcon';
 import PageHeader from '@/components/molecules/PageHeader';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AUTH_MESSAGES, GOOGLE_CALLBACK, SERVER_URL } from '@/constants';
-import { AUTH_REDIRECT_STORAGE_KEY, getInternalRedirectPath } from '@/utils/authRedirect';
+import { AUTH_MESSAGES } from '@/constants';
+import { getInternalRedirectPath } from '@/utils/authRedirect';
 import { handleApiError } from '@/utils/handleApiError';
 import { redirectBasedOnRole } from '@/utils/redirectBasedOnRole';
 
 import { useAuth } from '../hooks/useAuth';
 import { loginSchema, type LoginSchemaType } from '../validation/loginSchema';
+
+import GoogleSignInButton from './GoogleSignInButton';
 
 export default function LoginForm() {
   const location = useLocation();
@@ -125,22 +126,7 @@ export default function LoginForm() {
         </div>
       </div>
 
-      <Button
-        variant="outline"
-        fullWidth
-        iconLeft={<GoogleIcon />}
-        onClick={() => {
-          const from = getInternalRedirectPath(location.state?.from);
-          if (from) {
-            sessionStorage.setItem(AUTH_REDIRECT_STORAGE_KEY, from);
-          } else {
-            sessionStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY);
-          }
-          window.location.href = `${SERVER_URL}/${GOOGLE_CALLBACK}`;
-        }}
-      >
-        Sign in with Google
-      </Button>
+      <GoogleSignInButton />
     </form>
   );
 }

@@ -5,10 +5,11 @@ export interface IAuthController {
   verifyOTP: RequestHandler;
   resendOtp: RequestHandler;
   login: RequestHandler;
+  googleLogin: RequestHandler;
   logout: RequestHandler;
+  logoutAll: RequestHandler;
   refreshToken: RequestHandler;
   forgotPassword: RequestHandler;
   resetPassword: RequestHandler;
-  handleGoogleUser: RequestHandler;
   switchRole: RequestHandler;
 }

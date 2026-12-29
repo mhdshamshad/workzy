@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { AUTH_API, HOST, SESSION_MESSAGES } from '@/constants';
-import { setAxiosToken } from '@/lib/api/axios';
+import { SESSION_MESSAGES } from '@/constants';
+import { refreshSession, setAxiosToken } from '@/lib/api/axios';
 import type { UpdateUserPayload, User } from '@/types/user';
 
 export interface AuthState {
@@ -18,23 +18,11 @@ const initialState: AuthState = {
   status: 'idle',
 };
 
-// Refresh TokenThunk
 export const refreshAccessToken = createAsyncThunk(
   'auth/refreshAccessToken',
   async (_, { rejectWithValue }) => {
     try {
-      const baseURL = import.meta.env.MODE === 'development' ? `${HOST}` : '';
-
-      const res = await fetch(`${baseURL}${AUTH_API.REFRESH_TOKEN}`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-
-      if (!res.ok) {
-        throw new Error(SESSION_MESSAGES.EXPIRED);
-      }
-      const json = await res.json();
-      return json.data;
+      return await refreshSession();
     } catch (error) {
       console.error('Error refreshing access token:', error);
       return rejectWithValue(SESSION_MESSAGES.EXPIRED);
@@ -46,7 +34,6 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    // set user and token after login
     setCredentials: (state, action: PayloadAction<{ user: User; accessToken: string }>) => {
       state.user = action.payload.user;
       state.accessToken = action.payload.accessToken;
@@ -54,7 +41,6 @@ const authSlice = createSlice({
       state.status = 'succeeded';
       setAxiosToken(action.payload.accessToken);
     },
-    // update access token after refresh
     updateToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;
       setAxiosToken(action.payload);
@@ -73,12 +59,12 @@ const authSlice = createSlice({
         };
       }
     },
-    // Logout
     clearUser: state => {
       state.user = null;
       state.accessToken = null;
       state.isAuthenticated = false;
       state.status = 'failed';
+      setAxiosToken(null);
     },
   },
   extraReducers: builder => {

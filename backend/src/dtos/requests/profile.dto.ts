@@ -14,15 +14,39 @@ import {
 } from "class-validator";
 
 import { PLACE_REGEX } from "@/constants";
-import { PasswordRule } from "@/validations/rules";
+import { EmailField, OtpField, PasswordRule, PhoneField } from "@/validations/rules";
+import { Trim } from "@/validations/trim.decorator";
 
 export class ChangePasswordDto {
   @IsString()
   currentPassword!: string;
 
-  @IsString()
   @PasswordRule()
   newPassword!: string;
+}
+
+export class ChangeEmailDto {
+  @EmailField()
+  email!: string;
+}
+
+export class ChangePhoneDto {
+  @PhoneField()
+  phone!: string;
+}
+
+export class ResendContactOtpDto {
+  @IsIn(["email", "phone"], {
+    message: "Type must be either 'email' or 'phone'",
+  })
+  type!: "email" | "phone";
+
+  @Trim()
+  @IsString()
+  @Length(3, 100, {
+    message: "Contact must be a valid email or phone",
+  })
+  value!: string;
 }
 
 export class VerifyOtpDto {
@@ -31,19 +55,14 @@ export class VerifyOtpDto {
   })
   type!: "email" | "phone";
 
+  @Trim()
   @IsString()
   @Length(3, 100, {
     message: "Contact must be a valid email or phone",
   })
   contact!: string;
 
-  @IsString()
-  @Length(6, 6, {
-    message: "OTP must be exactly 6 digits",
-  })
-  @Matches(/^[0-9]+$/, {
-    message: "OTP must contain only numbers",
-  })
+  @OtpField()
   otp!: string;
 }
 

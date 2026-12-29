@@ -2,15 +2,9 @@ import { JwtPayload } from "jsonwebtoken";
 
 import { Role } from "@/constants";
 
-export interface AccessTokenPayload extends JwtPayload {
+export interface JwtTokenPayload extends JwtPayload {
   id: string;
   role: Role;
+  deviceId: string;
   workerId?: string;
-}
-
-export interface RefreshTokenPayload extends JwtPayload {
-  user: {
-    id: string;
-    role: Role;
-  };
 }

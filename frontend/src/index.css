@@ -198,6 +198,144 @@
   }
 }
 
+/* Workzy branded loader animations and accessible <progress> styling */
+.wz-loader-fade {
+  opacity: 1;
+}
+
+.wz-logo-breathe {
+  position: relative;
+}
+
+.wz-logo-mask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.wz-logo-sheen {
+  display: none;
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(
+    110deg,
+    transparent 36%,
+    rgb(255 255 255 / 0.65) 50%,
+    transparent 64%
+  );
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wz-loader-fade {
+    animation: wz-fade-in 150ms ease both;
+  }
+
+  .wz-logo-breathe {
+    animation: wz-breathe 2s ease-in-out infinite;
+  }
+
+  .wz-logo-sheen {
+    display: block;
+    animation: wz-sheen-sweep 2s ease-in-out infinite;
+  }
+}
+
+progress.wz-progress {
+  appearance: none;
+  display: block;
+  border: 0 solid;
+  border-radius: 9999px;
+  overflow: clip;
+  container-type: inline-size;
+  background: rgb(127 140 160 / 0.2);
+  --progress-bar-radius: 9999px;
+  --progress-bar-fill: linear-gradient(90deg, #1565d8, #1e88e5 45%, #ff7a00);
+  --progress-bar-indeterminate-size: 45%;
+  --progress-bar-indeterminate-animation-duration: 1.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.wz-progress {
+    --progress-bar-indeterminate-animation-duration: 6s;
+  }
+}
+
+progress.wz-progress:dir(rtl) {
+  --progress-bar-indeterminate-animation: wz-progress-indeterminate
+    var(--progress-bar-indeterminate-animation-duration) infinite cubic-bezier(0.6, 0.1, 0.4, 0.9)
+    reverse;
+}
+
+progress.wz-progress:indeterminate {
+  --progress-bar-animation: var(
+    --progress-bar-indeterminate-animation,
+    wz-progress-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite
+      cubic-bezier(0.6, 0.1, 0.4, 0.9)
+  );
+}
+
+progress.wz-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.wz-progress::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+progress.wz-progress::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+@keyframes wz-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wz-breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes wz-sheen-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes wz-progress-indeterminate {
+  from,
+  to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
 @layer components {
   .section-container {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;

@@ -1,4 +1,4 @@
-import axios, { AxiosError, type AxiosResponse, type AxiosRequestConfig } from 'axios';
+import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 
 import { AUTH_API, HOST } from '@/constants';
 import type { User } from '@/types/user';
@@ -17,6 +17,16 @@ const refreshApi = axios.create({
   withCredentials: true,
 });
 
+const PUBLIC_URLS = new Set<string>([
+  AUTH_API.LOGIN,
+  AUTH_API.GOOGLE,
+  AUTH_API.REGISTER,
+  AUTH_API.VERIFY_OTP,
+  AUTH_API.RESEND_OTP,
+  AUTH_API.FORGOT_PASSWORD,
+  AUTH_API.RESET_PASSWORD,
+]);
+
 let accessToken: string | null = null;
 
 export function setAxiosToken(token: string | null) {
@@ -28,27 +38,36 @@ export function setAxiosToken(token: string | null) {
   }
 }
 
-interface RefreshResponse {
+export interface RefreshResponse {
   accessToken: string;
-  user?: User;
+  user: User;
 }
 
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: unknown) => void;
-  reject: (reason?: unknown) => void;
-}> = [];
+let refreshPromise: Promise<RefreshResponse> | null = null;
 
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+export function refreshSession(): Promise<RefreshResponse> {
+  refreshPromise ??= refreshApi
+    .post<RefreshResponse | { success: boolean; data: RefreshResponse }>(
+      AUTH_API.REFRESH_TOKEN,
+      {},
+      { withCredentials: true }
+    )
+    .then(response => {
+      const resPayload = response.data;
+      const refreshData =
+        resPayload && typeof resPayload === 'object' && 'data' in resPayload && resPayload.data
+          ? (resPayload.data as RefreshResponse)
+          : (resPayload as RefreshResponse);
+
+      setAxiosToken(refreshData.accessToken);
+      return refreshData;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
 
 api.interceptors.request.use(
   config => {
@@ -61,71 +80,67 @@ api.interceptors.request.use(
   error => Promise.reject(error)
 );
 
-// Axios interceptors
+const isBlockedMessage = (message?: string): boolean => {
+  const lower = message?.toLowerCase();
+  return Boolean(lower?.includes('blocked') || lower?.includes('suspended'));
+};
+
 api.interceptors.response.use(
   res => res,
 
   async (error: AxiosError) => {
-    const originalConfig = error.config as AxiosRequestConfig & { _retry?: boolean };
+    const originalConfig = error.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
 
-    if (error.response?.status === 401 && !originalConfig._retry) {
-      if (isRefreshing) {
-        return new Promise<AxiosResponse>((resolve, reject) => {
-          failedQueue.push({
-            resolve: value => {
-              const token = value as string | null;
-              if (token) {
-                originalConfig.headers = originalConfig.headers || {};
-                originalConfig.headers.Authorization = `Bearer ${token}`;
-              }
-              resolve(api(originalConfig));
-            },
-            reject,
-          });
-        });
-      }
-
-      originalConfig._retry = true;
-      isRefreshing = true;
-
-      try {
-        const response = await refreshApi.post<
-          RefreshResponse | { success: boolean; data: RefreshResponse }
-        >(
-          AUTH_API.REFRESH_TOKEN,
-          {},
-          {
-            withCredentials: true,
-          }
-        );
-        const resPayload = response.data;
-        const refreshData =
-          resPayload && typeof resPayload === 'object' && 'data' in resPayload && resPayload.data
-            ? (resPayload.data as RefreshResponse)
-            : (resPayload as RefreshResponse);
-        const { accessToken: newToken } = refreshData;
-        setAxiosToken(newToken);
-        processQueue(null, newToken);
-
-        originalConfig.headers = originalConfig.headers || {};
-        originalConfig.headers.Authorization = `Bearer ${newToken}`;
-
-        return api(originalConfig);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
+    if (
+      error.response?.status === 401 &&
+      originalConfig &&
+      !PUBLIC_URLS.has(originalConfig.url ?? '')
+    ) {
+      if (originalConfig._retry) {
         window.dispatchEvent(new Event('auth:logout'));
-        const axiosErr = refreshError as AxiosError<{
-          message?: string;
-          errors?: Array<{ field: string; messages: string }>;
-        }>;
-        const backendMessage = axiosErr.response?.data?.message;
-        const backendErrors = axiosErr.response?.data?.errors;
-        const status = axiosErr.response?.status ?? 500;
-        return Promise.reject(
-          new ApiError(status, backendMessage ?? 'Session expired', backendErrors)
-        );
-      } finally {
-        isRefreshing = false;
+      } else {
+        originalConfig._retry = true;
+
+        const sentToken = originalConfig.headers?.Authorization;
+        if (accessToken && sentToken !== `Bearer ${accessToken}`) {
+          originalConfig.headers = originalConfig.headers || {};
+          originalConfig.headers.Authorization = `Bearer ${accessToken}`;
+          return api(originalConfig);
+        }
+
+        try {
+          const refreshData = await refreshSession();
+          window.dispatchEvent(new CustomEvent('auth:refreshed', { detail: refreshData }));
+
+          originalConfig.headers = originalConfig.headers || {};
+          originalConfig.headers.Authorization = `Bearer ${refreshData.accessToken}`;
+
+          return api(originalConfig);
+        } catch (refreshError) {
+          const refreshStatus = axios.isAxiosError(refreshError)
+            ? refreshError.response?.status
+            : undefined;
+          const axiosErr = refreshError as AxiosError<{
+            message?: string;
+            errors?: Array<{ field: string; messages: string }>;
+          }>;
+          const backendMessage = axiosErr.response?.data?.message;
+          const backendErrors = axiosErr.response?.data?.errors;
+
+          if (refreshStatus === 403 && isBlockedMessage(backendMessage)) {
+            window.dispatchEvent(
+              new CustomEvent('auth:blocked', {
+                detail: { message: backendMessage || 'This account is blocked by Admin.' },
+              })
+            );
+          } else if (refreshStatus === 401 || refreshStatus === 403) {
+            window.dispatchEvent(new Event('auth:logout'));
+          }
+
+          return Promise.reject(
+            new ApiError(refreshStatus ?? 500, backendMessage ?? 'Session expired', backendErrors)
+          );
+        }
       }
     }
 
@@ -135,6 +150,14 @@ api.interceptors.response.use(
       | undefined;
     const backendMessage = responseData?.message;
     const backendErrors = responseData?.errors;
+
+    if (status === 403 && isBlockedMessage(backendMessage)) {
+      window.dispatchEvent(
+        new CustomEvent('auth:blocked', {
+          detail: { message: backendMessage || 'This account is blocked by Admin.' },
+        })
+      );
+    }
 
     let finalMessage = backendMessage;
     if (!finalMessage) {
