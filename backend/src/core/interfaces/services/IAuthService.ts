@@ -8,13 +8,6 @@ import {
 import { LoginResponseDto } from "@/dtos/responses/auth.dto";
 import { IUser } from "@/types/user/user.entity";
 
-export interface GoogleUserData {
-  googleId: string;
-  email: string;
-  name: string;
-  profile: string;
-}
-
 export interface AuthTokenResult {
   user: LoginResponseDto;
   accessToken: string;
@@ -27,7 +20,7 @@ export interface IAuthService {
   resendRegisterOtp(email: string): Promise<void>;
 
   login(loginDto: LoginRequestDTO): Promise<AuthTokenResult>;
-  googleLogin(googleUser: GoogleUserData): Promise<AuthTokenResult>;
+  googleLogin(idToken: string): Promise<AuthTokenResult>;
 
   logout(refreshToken?: string, accessToken?: string): Promise<void>;
   logoutAll(userId: string): Promise<void>;

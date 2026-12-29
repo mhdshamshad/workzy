@@ -16,7 +16,6 @@ const Signup = lazy(() => import('@/features/auth/pages/Signup'));
 const OtpPage = lazy(() => import('@/features/auth/pages/OtpPage'));
 const ResetPassword = lazy(() => import('@/features/auth/pages/ResetPassword'));
 const ForgotPassword = lazy(() => import('@/features/auth/pages/ForgotPassword'));
-const GoogleCallback = lazy(() => import('@/features/auth/pages/GoogleCallback'));
 
 const UserProfilePage = lazy(() => import('@/features/user/profile/pages/UserProfilePage'));
 const RoleBasedRoot = lazy(() => import('./RoleBasedRoot'));
@@ -71,8 +70,6 @@ export default function UserRoutes() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify-otp" element={<OtpPage />} />
         </Route>
-
-        <Route path="/auth/google/callback" element={<GoogleCallback />} />
 
         <Route element={<UserAreaRoute />}>
           <Route element={<UserLayout />}>

@@ -2,13 +2,13 @@ import { Request, Response } from "express";
 import asyncHandler from "express-async-handler";
 import { inject, injectable } from "inversify";
 
-import logger from "@/config/logger";
-import { AUTH, CLIENT_URL, HTTPSTATUS, USER } from "@/constants";
+import { AUTH, HTTPSTATUS, USER } from "@/constants";
 import { IAuthController } from "@/core/interfaces/controllers/IAuthController";
 import { IAuthService } from "@/core/interfaces/services/IAuthService";
 import { TYPES } from "@/di/types";
 import {
   ForgotPasswordRequestDTO,
+  GoogleAuthRequestDTO,
   LoginRequestDTO,
   RegisterRequestDTO,
   ResendOtpRequestDTO,
@@ -54,34 +54,11 @@ export class AuthController implements IAuthController {
     res.status(HTTPSTATUS.OK).json(new ApiResponse({ accessToken, user }, AUTH.LOGIN_SUCCESS));
   });
 
-  handleGoogleUser = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    const googleProfile = req.googleProfile;
-    const email = googleProfile?.emails?.[0]?.value;
-
-    if (!googleProfile || !email) {
-      res.redirect(`${CLIENT_URL}/auth/google/callback?error=google_auth_failed`);
-      return;
-    }
-
-    try {
-      const { refreshToken } = await this._authService.googleLogin({
-        googleId: googleProfile.id,
-        email,
-        name: googleProfile.displayName,
-        profile: googleProfile.photos?.[0]?.value ?? "",
-      });
-      setRefreshTokenCookie(res, refreshToken);
-      res.redirect(`${CLIENT_URL}/auth/google/callback`);
-    } catch (error) {
-      const errorCode =
-        error instanceof CustomError && error.statusCode === HTTPSTATUS.FORBIDDEN
-          ? "blocked"
-          : "google_auth_failed";
-      if (errorCode !== "blocked") {
-        logger.error("Google OAuth callback failed:", error);
-      }
-      res.redirect(`${CLIENT_URL}/auth/google/callback?error=${errorCode}`);
-    }
+  googleLogin = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { idToken } = req.body as GoogleAuthRequestDTO;
+    const { user, accessToken, refreshToken } = await this._authService.googleLogin(idToken);
+    setRefreshTokenCookie(res, refreshToken);
+    res.status(HTTPSTATUS.OK).json(new ApiResponse({ accessToken, user }, AUTH.LOGIN_SUCCESS));
   });
 
   logout = asyncHandler(async (req: Request, res: Response): Promise<void> => {

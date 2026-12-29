@@ -2,6 +2,8 @@ import crypto, { randomUUID, timingSafeEqual } from "crypto";
 
 import { inject, injectable } from "inversify";
 
+import { googleClient, googleClientIds } from "@/config/googleOAuth";
+import logger from "@/config/logger";
 import {
   AUTH,
   CLIENT_URL,
@@ -16,11 +18,7 @@ import {
 } from "@/constants";
 import { OtpPurpose, REDIS_KEYS } from "@/constants/redis";
 import { IUserRepository } from "@/core/interfaces/repositories/IUserRepository";
-import {
-  AuthTokenResult,
-  GoogleUserData,
-  IAuthService,
-} from "@/core/interfaces/services/IAuthService";
+import { AuthTokenResult, IAuthService } from "@/core/interfaces/services/IAuthService";
 import { IEmailService } from "@/core/interfaces/services/IEmailService";
 import { IPresenceService } from "@/core/interfaces/services/IPresenceService";
 import { IRedisService } from "@/core/interfaces/services/IRedisService";
@@ -170,28 +168,50 @@ export class AuthService implements IAuthService {
     return this.createTokenResult(user);
   }
 
-  async googleLogin(googleUser: GoogleUserData): Promise<AuthTokenResult> {
-    const email = googleUser.email.trim().toLowerCase();
-    let user = await this._userRepository.findByGoogleId(googleUser.googleId);
+  async googleLogin(idToken: string): Promise<AuthTokenResult> {
+    let payload;
+    try {
+      if (googleClientIds.length === 0) {
+        throw new Error("GOOGLE_CLIENT_ID is not configured");
+      }
+
+      const ticket = await googleClient.verifyIdToken({
+        idToken,
+        audience: googleClientIds,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      logger.warn("Google ID token verification failed", {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
+      throw new CustomError(AUTH.GOOGLE_AUTH_ERROR, HTTPSTATUS.UNAUTHORIZED);
+    }
+
+    if (!payload?.email || payload.email_verified !== true) {
+      throw new CustomError(AUTH.GOOGLE_NOT_PROVIDED, HTTPSTATUS.UNAUTHORIZED);
+    }
+
+    const email = payload.email.trim().toLowerCase();
+    let user = await this._userRepository.findByGoogleId(payload.sub);
 
     if (!user) {
       user = await this._userRepository.findByEmail(email);
       if (user) {
-        if (user.googleId && user.googleId !== googleUser.googleId) {
+        if (user.googleId && user.googleId !== payload.sub) {
           throw new CustomError(AUTH.GOOGLE_AUTH_ERROR, HTTPSTATUS.BAD_REQUEST);
         }
-        user.googleId = googleUser.googleId;
-        if (!user.profileImage && googleUser.profile) {
-          user.profileImage = googleUser.profile;
+        user.googleId = payload.sub;
+        if (!user.profileImage && payload.picture) {
+          user.profileImage = payload.picture;
         }
         await user.save();
       } else {
         const password = await hashPassword(crypto.randomBytes(32).toString("hex"));
         user = await this._userRepository.create({
-          name: googleUser.name.trim() || email.split("@")[0],
+          name: (payload.name?.trim() || email.split("@")[0]).slice(0, 30),
           email,
-          googleId: googleUser.googleId,
-          profileImage: googleUser.profile,
+          googleId: payload.sub,
+          profileImage: payload.picture || "",
           password,
           role: ROLE.USER,
         });

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsNotEmpty, IsString, MaxLength } from "class-validator";
 
 import { EmailField, NameRule, OtpField, PasswordRule } from "@/validations/rules";
 import { Trim } from "@/validations/trim.decorator";
@@ -39,4 +39,11 @@ export class ResetPasswordRequestDTO {
   token!: string;
 
   @PasswordRule() password!: string;
+}
+
+export class GoogleAuthRequestDTO {
+  @IsString()
+  @IsNotEmpty({ message: "Google ID token is required" })
+  @MaxLength(8192)
+  idToken!: string;
 }

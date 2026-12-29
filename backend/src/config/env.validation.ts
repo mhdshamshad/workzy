@@ -86,14 +86,6 @@ export class Env {
 
   @IsNotEmpty()
   @IsString()
-  GOOGLE_CLIENT_SECRET!: string;
-
-  @IsNotEmpty()
-  @IsString()
-  GOOGLE_CALLBACK_URL!: string;
-
-  @IsNotEmpty()
-  @IsString()
   AWS_REGION!: string;
 
   @IsNotEmpty()

@@ -6,7 +6,6 @@ import express from "express";
 import mongoSanitize from "express-mongo-sanitize";
 import helmet from "helmet";
 
-import passport from "./config/passport";
 import { CLIENT_URL, IS_PROD } from "./constants";
 import { startCleanupJob } from "./jobs/cleanup-slots";
 import { startQuoteExpiryJob } from "./jobs/quote-expiry";
@@ -49,7 +48,6 @@ app.use((req, _res, next) => {
   next();
 });
 app.use(cookieParser());
-app.use(passport.initialize());
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({

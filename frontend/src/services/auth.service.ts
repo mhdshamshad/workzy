@@ -3,11 +3,20 @@ import api from '@/lib/api/axios';
 import type { ApiResponse } from '@/types/api';
 import type { User } from '@/types/user';
 
+export interface AuthSessionData {
+  user: User;
+  accessToken: string;
+}
+
+export interface AuthSessionResponse extends AuthSessionData {
+  message: string;
+}
+
 export const loginService = async (
   email: string,
   password: string
-): Promise<{ user: User; accessToken: string; message: string }> => {
-  const res = await api.post<ApiResponse<{ user: User; accessToken: string }>>(AUTH_API.LOGIN, {
+): Promise<AuthSessionResponse> => {
+  const res = await api.post<ApiResponse<AuthSessionData>>(AUTH_API.LOGIN, {
     email,
     password,
   });
@@ -29,14 +38,11 @@ export const registerService = async (data: {
 export const verifyOtpService = async (
   email: string,
   otp: string
-): Promise<{ user: User; accessToken: string; message: string }> => {
-  const res = await api.post<ApiResponse<{ user: User; accessToken: string }>>(
-    AUTH_API.VERIFY_OTP,
-    {
-      email,
-      otp,
-    }
-  );
+): Promise<AuthSessionResponse> => {
+  const res = await api.post<ApiResponse<AuthSessionData>>(AUTH_API.VERIFY_OTP, {
+    email,
+    otp,
+  });
   return {
     ...res.data.data,
     message: res.data.message,
@@ -76,14 +82,18 @@ export const logoutAllService = async (): Promise<{ message: string }> => {
   return { message: res.data.message };
 };
 
-export const switchRoleService = async (): Promise<{
-  user: User;
-  accessToken: string;
-  message: string;
-}> => {
-  const res = await api.post<ApiResponse<{ user: User; accessToken: string }>>(
-    AUTH_API.SWITCH_ROLE
-  );
+export const googleLoginService = async (idToken: string): Promise<AuthSessionResponse> => {
+  const res = await api.post<ApiResponse<AuthSessionData>>(AUTH_API.GOOGLE, {
+    idToken,
+  });
+  return {
+    ...res.data.data,
+    message: res.data.message,
+  };
+};
+
+export const switchRoleService = async (): Promise<AuthSessionResponse> => {
+  const res = await api.post<ApiResponse<AuthSessionData>>(AUTH_API.SWITCH_ROLE);
   return {
     ...res.data.data,
     message: res.data.message,

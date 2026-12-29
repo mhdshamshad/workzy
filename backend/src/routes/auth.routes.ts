@@ -1,13 +1,12 @@
 import { Router } from "express";
-import passport from "passport";
 
-import logger from "@/config/logger";
-import { CLIENT_URL, ROLE } from "@/constants";
+import { ROLE } from "@/constants";
 import { IAuthController } from "@/core/interfaces/controllers/IAuthController";
 import { container } from "@/di/container";
 import { TYPES } from "@/di/types";
 import {
   ForgotPasswordRequestDTO,
+  GoogleAuthRequestDTO,
   LoginRequestDTO,
   RegisterRequestDTO,
   ResendOtpRequestDTO,
@@ -21,8 +20,6 @@ import {
   otpVerifyLimiter,
 } from "@/middlewares/rateLimit.middleware";
 import { validateDto } from "@/middlewares/validate-dto.middleware";
-
-import type { Profile } from "passport-google-oauth20";
 
 const router = Router();
 
@@ -42,6 +39,7 @@ router.post(
   authController.resendOtp
 );
 router.post("/login", authLimiter, validateDto(LoginRequestDTO), authController.login);
+router.post("/google", authLimiter, validateDto(GoogleAuthRequestDTO), authController.googleLogin);
 router.post("/logout", authController.logout);
 router.post(
   "/logout-all",
@@ -64,36 +62,5 @@ router.post(
 
 router.post("/refresh-token", authController.refreshToken);
 router.post("/switch-role", authenticate([ROLE.USER, ROLE.WORKER]), authController.switchRole);
-
-router.get(
-  "/google",
-  passport.authenticate("google", {
-    session: false,
-    scope: ["email", "profile"],
-  })
-);
-
-router.get(
-  "/google/callback",
-  (req, res, next) => {
-    passport.authenticate(
-      "google",
-      { session: false },
-      (error: Error | null, user: Profile | false | undefined) => {
-        if (error || !user) {
-          if (error) {
-            logger.error("Google OAuth callback failed:", error);
-          }
-          res.redirect(`${CLIENT_URL}/auth/google/callback?error=google_auth_failed`);
-          return;
-        }
-
-        req.googleProfile = user;
-        next();
-      }
-    )(req, res, next);
-  },
-  authController.handleGoogleUser
-);
 
 export default router;
